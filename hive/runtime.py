@@ -101,12 +101,17 @@ class Runtime:
     async def process_by_executor(self, event):
         if event.type == EventType.TASK_CREATED:
             task = event.payload["query"]
-            inputs = {
-                "conversation_id": event.task_id,
-                "query": f"Tasks: {task}\n Task ID: {event.task_id}",
-            }
-            t = asyncio.create_task(Runner.run_agent(self._task_executor, inputs))
-            self._asyncio_tasks[event.task_id] = t
+            if event.payload["status"] == "running":
+                inputs = {
+                    "conversation_id": event.task_id,
+                    "query": f"Tasks: {task}\n Task ID: {event.task_id}",
+                }
+                t = asyncio.create_task(Runner.run_agent(self._task_executor, inputs))
+                self._asyncio_tasks[event.task_id] = t
+        elif event.type == EventType.TASK_CANCELED:
+            t = self._asyncio_tasks.pop(event.task_id, None)
+            if t is not None:
+                t.cancel()
         else:
             raise NotImplementedError
 

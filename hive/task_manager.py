@@ -1,10 +1,13 @@
 import asyncio
 import logging
+import os
 import uuid
 
 from enum import Enum
 from dataclasses import dataclass, field
 from typing import Any, List
+
+import yaml
 from openjiuwen.core.foundation.tool import LocalFunction, tool
 
 from hive.common import Event, EventPublisher, EventProcessor, EventType
@@ -59,7 +62,7 @@ class TaskManager:
     def register_bus(self, bus):
         self._bus = bus
 
-    async def create_task(self, demand: str, initial_status: TaskStatus = "running", task_type: str = None) -> dict[str, Any]:
+    async def create_task(self, demand: str, initial_status: TaskStatus = "running", task_type: Any = None) -> dict[str, Any]:
         """
         Create a task and schedule its executor. Returns immediately with task_id and status.
         Does not wait for the task to complete.
@@ -85,7 +88,7 @@ class TaskManager:
             processor=EventProcessor.TASK_EXECUTOR,
             task_id=task_id,
             type=EventType.TASK_CREATED,
-            payload={"query": task.description}
+            payload={"query": task.description, "status": initial_status}
         )
         self._bus.put_nowait(event)
         return {"task_id": task_id, "status": initial_status}
@@ -194,7 +197,7 @@ class TaskManager:
                 processor=EventProcessor.TASK_EXECUTOR,
                 task_id=task_id,
                 type=EventType.TASK_CREATED,
-                payload={}
+                payload={"query": task.description, "status": "running"}
             )
         )
         # Put an empty message on the queue to wake up the executor if it's waiting
@@ -244,16 +247,27 @@ class TaskManager:
         )
         return {"ok": True, "task_id": task_id, "status": "completed"}
 
-    def get_tool_list(self) -> List[LocalFunction]:
+    def get_tool_list(self, is_admin: bool = True) -> List[LocalFunction]:
         """Return a list of tools (LocalFunction) for create_task, cancel_task, modify_task, query_task, start_task, list_tasks, mark_complete."""
         mgr = self
 
-        @tool
-        async def create_task_tool(demand: str, initial_status: str = "running", task_type: str = None):
-            """Create a task and schedule its executor. Pass the user's demand. Returns task_id and status."""
-            return await mgr.create_task(demand, TaskStatus(initial_status), task_type)
+        class StatusEnum(Enum):
+            PENDING = "pending"
+            RUNNING = "running"
 
-        # create_task_tool.card.input_params =
+        with open(os.environ.get("CONFIG_FILE", "configs/example.yaml"), "r", encoding="utf-8") as f:
+            task_types = yaml.safe_load(f)["task_types"]
+        if task_types:
+            TaskType = Enum("TaskType", {tp.upper(): tp for tp in task_types})
+            @tool
+            async def create_task_tool(demand: str, task_type: TaskType, initial_status: StatusEnum = "running"):
+                """Create a task and schedule its executor. Pass the user's demand. Returns task_id and status."""
+                return await mgr.create_task(demand, TaskStatus(initial_status), task_type)
+        else:
+            @tool
+            async def create_task_tool(demand: str, initial_status: StatusEnum = "running"):
+                """Create a task and schedule its executor. Pass the user's demand. Returns task_id and status."""
+                return await mgr.create_task(demand, TaskStatus(initial_status))
 
         @tool
         async def cancel_task_tool(task_id: str):
@@ -285,12 +299,14 @@ class TaskManager:
             """Mark a task as completed with a result summary."""
             return await mgr.mark_complete(task_id, result)
 
-        return [
-            create_task_tool,
-            cancel_task_tool,
-            modify_task_tool,
-            query_task_tool,
-            start_task_tool,
-            list_tasks_tool,
-            mark_complete_tool,
-        ]
+        if is_admin:
+            return [
+                create_task_tool,
+                cancel_task_tool,
+                modify_task_tool,
+                query_task_tool,
+                start_task_tool,
+                list_tasks_tool,
+            ]
+        else:
+            return [mark_complete_tool]

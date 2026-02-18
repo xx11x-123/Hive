@@ -25,12 +25,12 @@ class MessageBus:
 
     def put_nowait(self, event: Event) -> None:
         """Enqueue a message without awaiting (raises if full)."""
-        logger.debug(f"Receive {event.type} event from {event.publisher} to {event.processor} with payload {str(event.payload)}")
+        logger.debug(f"[BUS] Receive {event.type} event from {event.publisher} to {event.processor} with payload {str(event.payload)}")
         self._queue.put_nowait(event)
 
     async def put(self, event: Event) -> None:
         """Enqueue a message, waiting if queue is full."""
-        logger.debug(f"Receive {event.type} event from {event.publisher} to {event.processor} with payload {str(event.payload)}")
+        logger.debug(f"[BUS] Receive {event.type} event from {event.publisher} to {event.processor} with payload {str(event.payload)}")
         await self._queue.put(event)
 
     async def _dispatch_loop(self) -> None:

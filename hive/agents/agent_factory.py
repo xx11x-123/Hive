@@ -89,7 +89,7 @@ def get_task_executor():
         Runner.resource_mgr.add_tool(tool, tag=task_executor.card.id)
         task_executor.ability_manager.add(tool.card)
 
-    task_tool = TaskManager().get_tool_list()[-1]
+    task_tool = TaskManager().get_tool_list(is_admin=False)[0]
     Runner.resource_mgr.add_tool(task_tool, tag=task_executor.card.id)
     task_executor.ability_manager.add(task_tool.card)
 

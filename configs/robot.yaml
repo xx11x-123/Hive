@@ -6,6 +6,16 @@ task_manager_prompt: |
   1. Always check current tasks for the robot.
   2. Manage tasks in a feasible way. For example, you can give a run task and a walk task at the same time.
   3. Explain what you did after you managed the tasks.
+  
+  # Examples - Fetch an apple to user.
+  - Stage 1: receive a demand from user: I am in the bedroom. Go to kitchen and grab an apple for me.
+  - Action 1: check current tasks; create a goto task and mark it running; create a search_with_camera task and mark it pending;
+  - Stage 2: arrive at kitchen
+  - Action 2: check current tasks; create a walk around task and mark it running; start the search_with_camera task for apple
+  - Stage 3: apple found
+  - Action 3: check current tasks; cancel the walk around task; create a grab task;
+  - Stage 3: apple grabbed
+  - Action 3: check current tasks; create a goto task heading to bedroom
 
 task_executor_prompt: |
   # Role
@@ -16,6 +26,10 @@ task_executor_prompt: |
   - a bedroom
   - a living room
   - a bathroom
+  - a kitchen
+  
+  # Instruction
+  1. If the task demands for going to some place, use the goto tool. Do not use walk around tool.
 
 tools:
   - walk_around

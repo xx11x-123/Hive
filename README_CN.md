@@ -143,8 +143,7 @@ flowchart TD
 
 ### 环境要求
 
-- Python 3.8+
-- 依赖包（需要安装openjiuwen等依赖）
+- Python 3.11+
 
 ### 配置说明
 
@@ -225,7 +224,7 @@ Task Executor Agent可以使用：
 
 **演示视频：**
 
-[![Robot Demo](assets/robot.mp4)](assets/robot.mp4)
+[![Robot Demo](assets/robot.gif)](assets/robot.mp4)
 
 演示视频文件：`assets/robot.mp4`
 
@@ -289,7 +288,7 @@ hive/
 
 ## 许可证
 
-本项目采用 Apache License Version 2.0, January 2004 许可证。
+本项目采用 Apache License Version 2.0 许可证。
 
 ## 贡献
 

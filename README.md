@@ -143,8 +143,7 @@ This design implements a fully asynchronous, non-blocking event processing mecha
 
 ### Requirements
 
-- Python 3.8+
-- Dependencies (requires installation of openjiuwen and other dependencies)
+- Python 3.11+
 
 ### Configuration
 
@@ -225,7 +224,7 @@ User request: "I'm in the bedroom. Go to the kitchen and grab an apple for me"
 
 **Demo Video:**
 
-[![Robot Demo](assets/robot.mp4)](assets/robot.mp4)
+[![Robot Demo](assets/robot.gif)](assets/robot.mp4)
 
 Demo video file: `assets/robot.mp4`
 
@@ -289,7 +288,7 @@ Modify the `task_manager_prompt` and `task_executor_prompt` fields in the YAML c
 
 ## License
 
-This project is licensed under Apache License Version 2.0, January 2004.
+This project is licensed under Apache License Version 2.0.
 
 ## Contributing
 

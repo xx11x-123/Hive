@@ -115,7 +115,6 @@ class Runtime:
         else:
             raise NotImplementedError
 
-
     def receive_user_message(self, message: str, task_id: str = None):
         self._bus.put_nowait(Event(
             publisher=EventPublisher.USER,

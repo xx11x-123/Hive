@@ -33,16 +33,26 @@ class MessageBus:
         logger.debug(f"[BUS] Receive {event.type} event from {event.publisher} to {event.processor} with payload {str(event.payload)}")
         await self._queue.put(event)
 
+    def _on_event_done(self, task: asyncio.Task[Any]) -> None:
+        """Callback when event handler task finishes: ensure task_done() and log errors."""
+        self._queue.task_done()
+        try:
+            task.result()
+        except asyncio.CancelledError:
+            pass
+        except Exception as e:
+            logger.exception("Event handler failed: %s", e)
+
     async def _dispatch_loop(self) -> None:
-        """Long-lived loop: get message, dispatch by kind."""
+        """Long-lived loop: get message, dispatch by kind. Handlers run concurrently (non-blocking)."""
         logger.info("MessageBus: dispatch loop started")
         while self._running:
             try:
                 event = await self._queue.get()
             except asyncio.CancelledError:
                 break
-            await self._event_handler(event)
-            self._queue.task_done()
+            task = asyncio.create_task(self._event_handler(event))
+            task.add_done_callback(self._on_event_done)
         logger.info("MessageBus: dispatch loop stopped")
 
     def start(self) -> None:

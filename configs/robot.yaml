@@ -5,7 +5,7 @@ task_manager_prompt: |
   # Rules
   1. Always check current tasks for the robot.
   2. Manage tasks in a feasible way. For example, you can give a run task and a walk task at the same time.
-  3. Explain what you did after you managed the tasks.
+  3. All your responses will be sent to user. Make your response more human-like.
   
   # Examples - Fetch an apple to user.
   - Stage 1: receive a demand from user: I am in the bedroom. Go to kitchen and grab an apple for me.

@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hive Chat</title>
+  <style>
+    :root {
+      --bg-dark: #0f1419;
+      --bg-panel: #1a1f26;
+      --bg-input: #252b33;
+      --border: #2d3640;
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --accent: #58a6ff;
+      --accent-hover: #79b8ff;
+      --success: #3fb950;
+      --warning: #d29922;
+      --danger: #f85149;
+      --font: "JetBrains Mono", "Fira Code", "SF Mono", Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg-dark);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .layout {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* Left: Chat */
+    .chat-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      min-width: 320px;
+    }
+
+    .chat-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .chat-header label {
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .chat-header select {
+      flex: 1;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .chat-header select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .message {
+      padding: 10px 14px;
+      border-radius: 8px;
+      max-width: 90%;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .message.user {
+      align-self: flex-end;
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .message.bot {
+      align-self: flex-start;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+    }
+
+    .message .meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .chat-input-row {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .chat-input-row form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .chat-input-row input {
+      flex: 1;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 14px;
+    }
+
+    .chat-input-row input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .chat-input-row input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .chat-input-row button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .chat-input-row button:hover {
+      background: var(--accent-hover);
+    }
+
+    .chat-input-row button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .status-bar {
+      padding: 6px 16px;
+      font-size: 12px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+    }
+
+    .status-bar.connected {
+      color: var(--success);
+    }
+
+    .status-bar.disconnected {
+      color: var(--danger);
+    }
+
+    /* Right: Task list */
+    .tasks-panel {
+      width: 320px;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-panel);
+    }
+
+    .tasks-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .tasks-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+    }
+
+    .task-card {
+      padding: 12px;
+      margin-bottom: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+    }
+
+    .task-card .task-id {
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .task-card .task-desc {
+      color: var(--text-muted);
+      font-size: 12px;
+      margin-bottom: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .task-card .task-status {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .task-card .task-status.pending { background: var(--warning); color: #000; }
+    .task-card .task-status.running { background: var(--accent); color: #fff; }
+    .task-card .task-status.completed { background: var(--success); color: #fff; }
+    .task-card .task-status.failed { background: var(--danger); color: #fff; }
+    .task-card .task-status.cancelled { background: var(--text-muted); color: #fff; }
+
+    /* Tool call: one line + foldable result */
+    .message.tool-call {
+      align-self: flex-start;
+      max-width: 90%;
+      padding: 10px 14px;
+    }
+    .tool-call .tool-call-line {
+      font-family: var(--font);
+      font-size: 13px;
+      color: var(--text);
+    }
+    .tool-call .tool-call-line .fn {
+      color: var(--accent);
+    }
+    .tool-call .tool-call-line .str {
+      color: var(--success);
+    }
+    .tool-result-fold {
+      margin-top: 6px;
+      font-size: 12px;
+    }
+    .tool-result-toggle {
+      cursor: pointer;
+      color: var(--text-muted);
+      user-select: none;
+    }
+    .tool-result-toggle:hover {
+      color: var(--accent);
+    }
+    .tool-result-toggle::before {
+      content: '▶ ';
+      font-size: 10px;
+    }
+    .tool-result-fold.expanded .tool-result-toggle::before {
+      content: '▼ ';
+    }
+    .tool-result-body {
+      display: none;
+      margin-top: 6px;
+      padding: 8px 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 200px;
+      overflow-y: auto;
+      font-family: var(--font);
+    }
+    .tool-result-fold.expanded .tool-result-body {
+      display: block;
+    }
+
+    .tasks-empty {
+      padding: 24px;
+      color: var(--text-muted);
+      font-size: 13px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <div class="chat-panel">
+      <div class="chat-header">
+        <label for="target-select">Chat with:</label>
+        <select id="target-select">
+          <option value="admin">Admin</option>
+        </select>
+      </div>
+      <div class="chat-messages" id="chat-messages"></div>
+      <div class="chat-input-row">
+        <form id="chat-form">
+          <input type="text" id="message-input" placeholder="Type a message..." autocomplete="off" />
+          <button type="submit" id="send-btn">Send</button>
+        </form>
+      </div>
+      <div class="status-bar" id="status-bar">Connecting...</div>
+    </div>
+    <div class="tasks-panel">
+      <div class="tasks-header">Current Tasks</div>
+      <div class="tasks-list" id="tasks-list">
+        <div class="tasks-empty">No tasks</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const chatMessages = document.getElementById('chat-messages');
+    const targetSelect = document.getElementById('target-select');
+    const messageInput = document.getElementById('message-input');
+    const sendBtn = document.getElementById('send-btn');
+    const chatForm = document.getElementById('chat-form');
+    const statusBar = document.getElementById('status-bar');
+    const tasksList = document.getElementById('tasks-list');
+
+    let ws = null;
+    let currentBotMessageEl = null;
+    let currentBotTaskId = null;
+    let reconnectTimer = null;
+
+    function getWsUrl() {
+      const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      return `${protocol}//${location.host}/ws`;
+    }
+
+    function setStatus(connected) {
+      statusBar.textContent = connected ? 'Connected' : 'Disconnected';
+      statusBar.className = 'status-bar ' + (connected ? 'connected' : 'disconnected');
+    }
+
+    function formatToolValue(val) {
+      if (val === null || val === undefined) return '';
+      if (typeof val === 'object') return JSON.stringify(val, null, 2);
+      return String(val);
+    }
+
+    function argsInline(val) {
+      if (val === null || val === undefined) return '{}';
+      if (typeof val === 'object') return JSON.stringify(val);
+      return String(val);
+    }
+
+    function addToolCallMessage(taskId, toolName, toolArgs, toolResult) {
+      const div = document.createElement('div');
+      div.className = 'message bot tool-call';
+      const meta = taskId ? `<div class="meta">${escapeHtml(taskId)}</div>` : '';
+      const argsInlineStr = escapeHtml(argsInline(toolArgs));
+      const resultStr = escapeHtml(formatToolValue(toolResult));
+      const nameStr = escapeHtml(toolName || 'tool');
+      div.innerHTML = meta +
+        '<div class="tool-call-line">' +
+        '<span class="fn">tool_call</span>(name=<span class="str">"' + nameStr + '"</span>, args=<span class="str">"' + argsInlineStr + '"</span>)' +
+        '</div>' +
+        '<div class="tool-result-fold">' +
+        '<span class="tool-result-toggle">Result</span>' +
+        '<div class="tool-result-body">' + resultStr + '</div>' +
+        '</div>';
+      div.querySelector('.tool-result-toggle').addEventListener('click', function() {
+        div.querySelector('.tool-result-fold').classList.toggle('expanded');
+      });
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function addMessage(content, isUser, taskId = null) {
+      const div = document.createElement('div');
+      div.className = 'message ' + (isUser ? 'user' : 'bot');
+      const meta = taskId ? `<div class="meta">${escapeHtml(taskId)}</div>` : '';
+      div.innerHTML = meta + (isUser ? escapeHtml(String(content)) : '');
+      if (!isUser) {
+        const span = document.createElement('span');
+        span.textContent = content;
+        div.appendChild(span);
+      }
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      if (!isUser) {
+        currentBotMessageEl = div.querySelector('span');
+        currentBotTaskId = taskId;
+      }
+    }
+
+    function appendToBotMessage(content, taskId) {
+      if (currentBotMessageEl && currentBotTaskId === taskId) {
+        currentBotMessageEl.textContent += content;
+      } else {
+        addMessage(content, false, taskId);
+      }
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function updateTaskOptions(tasks) {
+      const current = targetSelect.value;
+      targetSelect.innerHTML = '<option value="admin">Admin</option>';
+      for (const t of tasks) {
+        const opt = document.createElement('option');
+        opt.value = t.task_id;
+        opt.textContent = t.task_id;
+        targetSelect.appendChild(opt);
+      }
+      if (current && (current === 'admin' || tasks.some(t => t.task_id === current))) {
+        targetSelect.value = current;
+      }
+    }
+
+    function renderTasks(tasks) {
+      updateTaskOptions(tasks);
+      if (!tasks || tasks.length === 0) {
+        tasksList.innerHTML = '<div class="tasks-empty">No tasks</div>';
+        return;
+      }
+      tasksList.innerHTML = tasks.map(t => `
+        <div class="task-card">
+          <div class="task-id">${escapeHtml(t.task_id)}</div>
+          <div class="task-desc">${escapeHtml(t.description || '-')}</div>
+          <span class="task-status ${t.status}">${escapeHtml(t.status)}</span>
+        </div>
+      `).join('');
+    }
+
+    function connect() {
+      ws = new WebSocket(getWsUrl());
+      ws.onopen = () => setStatus(true);
+      ws.onclose = () => {
+        setStatus(false);
+        reconnectTimer = setTimeout(connect, 3000);
+      };
+      ws.onerror = () => { /* handled by onclose */ };
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === 'response') {
+            const tid = msg.task_id || 'admin';
+            if (msg.response_type === 'tool_call') {
+              addToolCallMessage(tid, msg.tool_name, msg.tool_args, msg.tool_result);
+            } else {
+              addMessage(msg.response || '', false, tid);
+            }
+          } else if (msg.type === 'tasks_updated') {
+            renderTasks(msg.tasks || []);
+          }
+        } catch (e) {
+          console.error('Parse error', e);
+        }
+      };
+    }
+
+    chatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = messageInput.value.trim();
+      if (!text || !ws || ws.readyState !== WebSocket.OPEN) return;
+
+      const taskId = targetSelect.value === 'admin' ? null : targetSelect.value;
+      currentBotMessageEl = null;
+      currentBotTaskId = null;
+      addMessage(text, true, taskId || undefined);
+
+      ws.send(JSON.stringify({
+        message: text,
+        task_id: taskId
+      }));
+
+      messageInput.value = '';
+      messageInput.focus();
+    });
+
+    connect();
+  </script>
+</body>
+</html>
